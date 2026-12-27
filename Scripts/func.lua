@@ -29,8 +29,8 @@ function getParamsFile()
     if not doesFileExist(file) then
         print("Copy example params to params.lua.\n")
 
-        local success, err = copyFile(currentDirectory .. "/params.example.lua",
-            currentDirectory .. "/params.lua")
+        local success, err =
+            copyFile(currentDirectory .. "/params.example.lua", currentDirectory .. "/params.lua")
         if not success then
             error(err)
         end
@@ -95,7 +95,9 @@ end
 ---@param num number
 ---@param base number
 ---@return number
-function roundToBase(num, base) return math.floor(num / base + 0.5) * base end
+function roundToBase(num, base)
+    return math.floor(num / base + 0.5) * base
+end
 
 ---Normalize angle between -180 and 180.
 ---@param a number Angle in degrees.
@@ -112,14 +114,35 @@ function normalizeAngle(a)
     return b
 end
 
+---Get the center of the planet the player is currently on.
+---
+---The center comes from the local solar body of the play controller.
+---PlayController.HomeBody is not used because it is invalid in worlds created
+---with the "Skip launch sequence" custom game option. The source of the
+---returned center is written to the log.
 ---@return vec3
 function getPlanetCenter()
     local playerController = UEHelpers:GetPlayerController() ---@cast playerController APlayControllerInstance_C
-    local homeBody = playerController.HomeBody   -- 0xC98
-    local rootComponent = homeBody.RootComponent -- 0x160
+    if not playerController:IsValid() then
+        error("getPlanetCenter: the player controller is invalid.")
+    end
 
-    local loc = rootComponent.RelativeLocation
-    return vec3.new(loc.X, loc.Y, loc.Z)
+    local solarBody = playerController:GetLocalSolarBody()
+    if not solarBody:IsValid() then
+        error("getPlanetCenter: the local solar body is invalid.")
+    end
+
+    local center = solarBody:GetCenter()
+    if
+        center == nil
+        or type(center.X) ~= "number"
+        or type(center.Y) ~= "number"
+        or type(center.Z) ~= "number"
+    then
+        error("getPlanetCenter: the center of the local solar body is invalid.")
+    end
+
+    return vec3.new(center.X, center.Y, center.Z)
 end
 
 function GetActorFromHitResult(HitResult)
@@ -211,7 +234,9 @@ end
 ---Detect whether the current runtime path separator is Windows-style.
 ---@return boolean isWindows `true` when running on Windows, otherwise `false`.
 ---@nodiscard
-function isWindows() return package.config:sub(1, 1) == "\\" end
+function isWindows()
+    return package.config:sub(1, 1) == "\\"
+end
 
 ---Copy a file from a source path to a destination path.
 ---@param source string The path of the file to copy.
